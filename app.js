@@ -18,6 +18,8 @@
   const AR = '٠١٢٣٤٥٦٧٨٩';
   const toAr = n => String(n).replace(/\d/g, d => AR[+d]);
   const fmt = n => toAr(String(n));
+  // أي رقم لاتيني في النص المعروض يتحوّل عربي، عشان الأرقام تبقى موحّدة في الموقع كله
+  const arText = s => (s == null ? '' : String(s).replace(/[0-9]/g, d => AR[+d]));
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -137,12 +139,12 @@
     if (done.has(f.n)) top.append(el('span', 'badge-done', '✓'));
     b.append(top);
 
-    b.append(el('h3', null, f.title));
+    b.append(el('h3', null, arText(f.title)));
     const text = f.body.slice(1).join(' ') || f.body[0] || '';
-    b.append(el('p', null, text));
+    b.append(el('p', null, arText(text)));
 
     const foot = el('div', 'card-foot');
-    foot.append(el('span', 'src', f.source ? f.source.name : 'بدون مصدر مكتوب'));
+    foot.append(el('span', 'src', f.source ? arText(f.source.name) : 'بدون مصدر مكتوب'));
     foot.append(el('span', null, f.example ? 'فيه مثال' : ''));
     b.append(foot);
 
@@ -179,17 +181,17 @@
     $('dNum').textContent = 'معلومة ' + fmt(f.n);
     $('dNum').style.setProperty('--c', CAT_COLOR[f.category] || '#1f6b4f');
     $('dCat').textContent = f.category;
-    $('dTitle').textContent = f.title;
+    $('dTitle').textContent = arText(f.title);
 
     const body = $('dBody');
     body.textContent = '';
     f.body.forEach((p, i) => {
       if (i === 0 && p.length < 40) return; // عنوان قصير مكرر مع العنوان
-      body.append(el('p', null, i === 0 ? p.replace(/[:：]\s*$/, '') : p));
+      body.append(el('p', null, arText(i === 0 ? p.replace(/[:：]\s*$/, '') : p)));
     });
 
     const exWrap = $('dExWrap');
-    if (f.example) { $('dEx').textContent = f.example; exWrap.hidden = false; }
+    if (f.example) { $('dEx').textContent = arText(f.example); exWrap.hidden = false; }
     else exWrap.hidden = true;
 
     const src = $('dSrcWrap');
@@ -197,13 +199,13 @@
     if (f.source) {
       src.append(document.createTextNode('المصدر: '));
       if (f.source.url) {
-        const a = el('a', null, f.source.name);
+        const a = el('a', null, arText(f.source.name));
         a.href = f.source.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         src.append(a);
       } else {
-        src.append(el('b', 'no-url', f.source.name));
+        src.append(el('b', 'no-url', arText(f.source.name)));
         src.append(document.createTextNode(' — مذكور في الشرح من غير رابط'));
       }
     } else {
