@@ -18,8 +18,23 @@
   const AR = '٠١٢٣٤٥٦٧٨٩';
   const toAr = n => String(n).replace(/\d/g, d => AR[+d]);
   const fmt = n => toAr(String(n));
-  // أي رقم لاتيني في النص المعروض يتحوّل عربي، عشان الأرقام تبقى موحّدة في الموقع كله
-  const arText = s => (s == null ? '' : String(s).replace(/[0-9]/g, d => AR[+d]));
+  // أرقام النصوص المعروضة عربية، ما عدا أكواد المعايير واللوائح والأسماء اللاتينية (ISO 22000:2018، CXS 193-1995، 21 CFR 117.35)
+  const CODE_RE = /\b\d[\d.]*\s+(?:CFR|ISO|CXS)\b[\s\-–]?\d[\w.:\-\/]*|\b(?:ISO|CXS|CFR|EC|EU|EN|GB|NIST|ASTM|NSF|FAO|FDA|USDA|WHO|EFSA|FSA|GMP|HACCP)[\s\-–]?\d[\w.:\-\/]*|\bFood Code\s+\d[\w.\-]*|\b\d+(?:\.\d+)+\s+[a-z]\d+\b|\b[A-Za-z][A-Za-z.\-]*-\d[\w.\-]*|\bHandbook\s+\d+|\b\d{3,4}\/\d{3,4}\b/gi;
+  function arText(s) {
+    if (s == null) return '';
+    const keep = [];
+    let out = String(s).replace(CODE_RE, m => {
+      keep.push(m);
+      return String.fromCharCode(0xE000 + keep.length - 1);
+    });
+    out = out.replace(/[0-9]+(?:\.[0-9]+)?/g, (m, off, str) => {
+      const p = str[off - 1], n = str[off + m.length];
+      if (p && /[A-Za-z]/.test(p)) return m;   // ET0, c16, O157
+      if (n && /[A-Za-z]/.test(n)) return m;
+      return m.replace(/[0-9]/g, d => AR[+d]);
+    });
+    return out.replace(/[\uE000-\uF8FF]/g, ch => keep[ch.charCodeAt(0) - 0xE000]);
+  }
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => {
