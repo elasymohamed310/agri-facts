@@ -1,5 +1,5 @@
-/* حقل — العمل أوفلاين */
-const V = 'haql-v1';
+/* حقل — العمل أوفلاين + تحديث تلقائي */
+const V = 'haql-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
@@ -14,13 +14,26 @@ self.addEventListener('activate', e => {
   );
 });
 
+/* الكاش فورًا، والتحديث في الخلفية (stale-while-revalidate) */
+function swr(req) {
+  return caches.open(V).then(cache =>
+    cache.match(req).then(hit => {
+      const net = fetch(req).then(res => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    })
+  );
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // البيانات: الشبكة الأول، والكاش لو مفيش نت
+  // البيانات: الشبكة الأول عشان أي معلومة جديدة تظهر على طول
   if (url.pathname.endsWith('data/facts.json')) {
     e.respondWith(
       fetch(req).then(res => {
@@ -35,17 +48,10 @@ self.addEventListener('fetch', e => {
   // التنقّل: الصفحة من الكاش لو أوفلاين
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).catch(() => caches.match('index.html').then(r => r || caches.match('./')))
+      swr(req).catch(() => caches.match('index.html').then(r => r || caches.match('./')))
     );
     return;
   }
 
-  // الباقي: الكاش الأول
-  e.respondWith(
-    caches.match(req).then(hit => hit || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(V).then(c => c.put(req, copy));
-      return res;
-    }).catch(() => hit))
-  );
+  e.respondWith(swr(req));
 });
