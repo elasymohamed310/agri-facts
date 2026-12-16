@@ -35,6 +35,8 @@
     });
     // الأكواد اللاتينية بتتحاط بعوازل اتجاه عشان تترسم صح جوه نص عربي (21 CFR 117.35 مش CFR 21)
     out = out.replace(/[\uE000-\uF8FF]/g, ch => '\u2066' + keep[ch.charCodeAt(0) - 0xE000] + '\u2069');
+    // الفاصلة العشرية العربية ٫ بدل النقطة، بين رقمين عربيين
+    out = out.replace(/([٠-٩])\.(?=[٠-٩])/g, '$1\u066B');
     // الرقم يفضل ملزوق بالكلمة اللاتينية اللي قبله ومش بينزل سطر لوحده (pH ٦)
     return out.replace(/([A-Za-z]) (?=[٠-٩])/g, '$1\u00A0');
   }
@@ -85,6 +87,7 @@
     .replace(/ئ/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/[٠-٩]/g, d => String(AR.indexOf(d)))
+    .replace(/\u066B/g, '.')
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/\s+/g, ' ')
     .trim()
@@ -99,7 +102,7 @@
     const n = FACTS.length;
     const pct = n ? (n / TOTAL) * 100 : 0;
     $('count').textContent = fmt(n);
-    $('pct').textContent = fmt(pct.toFixed(1).replace('.0', '')) + '٪';
+    $('pct').textContent = arText(pct.toFixed(1).replace('.0', '')) + '٪';
     $('left').textContent = 'متبقي ' + fmt(TOTAL - n);
     $('barFill').style.width = Math.max(pct, 0.6) + '%';
     $('reviewed').textContent = 'راجعت ' + fmt(done.size) + ' من ' + fmt(n);
