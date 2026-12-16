@@ -114,7 +114,7 @@
 
   function filtered() {
     const q = norm(state.q);
-    return FACTS.filter(f => {
+    const list = FACTS.filter(f => {
       if (state.cat && f.category !== state.cat) return false;
       if (state.view === 'todo' && done.has(f.n)) return false;
       if (state.view === 'done' && !done.has(f.n)) return false;
@@ -122,6 +122,9 @@
       if (/^\d+$/.test(q) && String(f.n) === q) return true;
       return haystack(f).includes(q);
     });
+    // لو البحث رقم: المعلومة اللي رقمها هو ده تيجي الأول
+    if (/^\d+$/.test(q)) list.sort((a, b) => (String(b.n) === q) - (String(a.n) === q));
+    return list;
   }
 
   function card(f) {
