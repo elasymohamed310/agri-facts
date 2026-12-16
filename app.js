@@ -33,7 +33,8 @@
       if (n && /[A-Za-z]/.test(n)) return m;
       return m.replace(/[0-9]/g, d => AR[+d]);
     });
-    return out.replace(/[\uE000-\uF8FF]/g, ch => keep[ch.charCodeAt(0) - 0xE000]);
+    // الأكواد اللاتينية بتتحاط بعوازل اتجاه عشان تترسم صح جوه نص عربي (21 CFR 117.35 مش CFR 21)
+    return out.replace(/[\uE000-\uF8FF]/g, ch => '\u2066' + keep[ch.charCodeAt(0) - 0xE000] + '\u2069');
   }
 
   const $ = id => document.getElementById(id);
