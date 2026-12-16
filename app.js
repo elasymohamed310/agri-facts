@@ -34,7 +34,9 @@
       return m.replace(/[0-9]/g, d => AR[+d]);
     });
     // الأكواد اللاتينية بتتحاط بعوازل اتجاه عشان تترسم صح جوه نص عربي (21 CFR 117.35 مش CFR 21)
-    return out.replace(/[\uE000-\uF8FF]/g, ch => '\u2066' + keep[ch.charCodeAt(0) - 0xE000] + '\u2069');
+    out = out.replace(/[\uE000-\uF8FF]/g, ch => '\u2066' + keep[ch.charCodeAt(0) - 0xE000] + '\u2069');
+    // الرقم يفضل ملزوق بالكلمة اللاتينية اللي قبله ومش بينزل سطر لوحده (pH ٦)
+    return out.replace(/([A-Za-z]) (?=[٠-٩])/g, '$1\u00A0');
   }
 
   const $ = id => document.getElementById(id);
