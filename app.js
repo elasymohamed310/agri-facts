@@ -320,6 +320,7 @@
     .then(r => { if (!r.ok) throw new Error('data'); return r.json(); })
     .then(data => {
       FACTS = data.sort((a, b) => a.n - b.n);
+      $('q').placeholder = 'دوّر في ' + fmt(FACTS.length) + ' معلومة… (كلمة أو رقم)';
       buildChips();
       apply();
       const m = location.hash.match(/^#\/fact\/(\d+)$/);
