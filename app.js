@@ -37,8 +37,30 @@
     out = out.replace(/[\uE000-\uF8FF]/g, ch => '\u2066' + keep[ch.charCodeAt(0) - 0xE000] + '\u2069');
     // الفاصلة العشرية العربية ٫ بدل النقطة، بين رقمين عربيين
     out = out.replace(/([٠-٩])\.(?=[٠-٩])/g, '$1\u066B');
-    // الرقم يفضل ملزوق بالكلمة اللاتينية اللي قبله ومش بينزل سطر لوحده (pH ٦)
-    return out.replace(/([A-Za-z]) (?=[٠-٩])/g, '$1\u00A0');
+    // قيم الرموز العلمية تفضل لاتيني (pH 5.5، EC 1.2، Brix 12، N-P-K 20-10-10، aw 0.85)
+    out = latinizeTech(out);
+    // الرقم يفضل ملزوق بالكلمة اللاتينية اللي قبله ومش بينزل سطر لوحده (pH 5.5)
+    return out.replace(/([A-Za-z]) (?=[٠-٩0-9])/g, '$1\u00A0');
+  }
+
+  // الرموز العلمية اللي قيمها بتتكتب لاتيني زي الأصل، لأن ٥ في العربي الهندي بتتقرا ٠
+  const TECH_SYM = '(?:pH|PH|EC|Brix|N-P-K|NPK|aw)';
+  // الوحدات اللي لو جت بعد الرقم تبقى قيمة عادية، فبتفضل عربي (٧ ثواني، ١٠٠°ف، ٨٪)
+  const TECH_UNIT = /^(?:\s*[٪%°]|\s*(?:جزء|ثواني|ثانية|دقايق|دقيقة|دقائق|ساعات|ساعة|أيام|يوم|أسبوع|أسابيع|شهور|شهر|سنين|سنة|جم|كجم|كيلو|لتر|مل|طن|هكتار|فدان|سم|مم|متر|بوصة|درجة)(?![\u0621-\u064A]))/;
+  // كلمات لو جت قبل الرقم تبقى أرقام مواد وبنود مش قيم، فبتفضل عربي (المادة ٥)
+  const NOT_VALUE = /(?:المادة|المادتين|البند|الجدول|رقم|الفصل|القسم|المعادلة|الفئة)\s*$/;
+  function latinizeTech(s) {
+    const conv = t => t.replace(/[٠-٩]/g, d => String(AR.indexOf(d))).replace(/\u066B/g, '.');
+    // الرقم اللي بعد الرمز في نفس الجملة
+    const tail = new RegExp('(' + TECH_SYM + ')([^\\n.؟!؛]{0,200})', 'g');
+    s = s.replace(tail, (m, sym, rest) => sym + rest.replace(/[٠-٩]+(?:[٫][٠-٩]+)?/g, (n, off, str) => {
+      if (TECH_UNIT.test(str.slice(off + n.length))) return n;
+      if (NOT_VALUE.test(str.slice(Math.max(0, off - 12), off))) return n;
+      return conv(n);
+    }));
+    // الرقم اللي قبل الرمز بشوية كلام عربي (حد الـ4.6 في الـpH)
+    const lead = new RegExp('([٠-٩]+(?:[٫][٠-٩]+)?)([\\s\\u0621-\\u064A\\u0640]{0,10}?)((?:الـ|لـ)?' + TECH_SYM + ')', 'g');
+    return s.replace(lead, (m, n, gap, sym) => (TECH_UNIT.test(gap) || NOT_VALUE.test(gap) ? n : conv(n)) + gap + sym);
   }
 
   const $ = id => document.getElementById(id);
