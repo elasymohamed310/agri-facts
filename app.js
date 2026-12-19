@@ -23,7 +23,12 @@
   function arText(s) {
     if (s == null) return '';
     const keep = [];
-    let out = String(s).replace(CODE_RE, m => {
+    // أي حاجة بين {{ }} بتتعرض زي ما هي بالحرف (قيم لازم تفضل لاتيني: 20% P₂O₅، 8.8%)
+    let out = String(s).replace(/\{\{([^}]*)\}\}/g, (m, inner) => {
+      keep.push(inner);
+      return String.fromCharCode(0xE000 + keep.length - 1);
+    });
+    out = out.replace(CODE_RE, m => {
       keep.push(m);
       return String.fromCharCode(0xE000 + keep.length - 1);
     });
